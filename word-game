@@ -1,0 +1,69 @@
+import sounddevice as sd
+import numpy as np
+import scipy.io.wavfile as wav
+import speech_recognition as sr
+from PIL import Image 
+import random
+import os
+#from googletrans import Translator 
+
+def audio():
+    duration = 10  # segundos de grabación
+    sample_rate = 44100  # frecuencia de muestreo
+    print("Habla ahora...")
+    recording = sd.rec(
+    int(duration * sample_rate), # el número de muestras a grabar
+    samplerate=sample_rate,      # tasa de muestreo
+    channels=1,                  # 1 significa grabación mono
+    dtype="int16")               # tipo de datos para las muestras grabadas
+    sd.wait()  # esperando a que termine la grabación
+    wav.write("output.wav", sample_rate, recording)
+    print("Grabación completa, ahora reconociendo...")
+    recognizer = sr.Recognizer()
+    with sr.AudioFile("output.wav") as source:
+        audio = recognizer.record(source)
+    try:
+        text = recognizer.recognize_google(audio, language="en")
+        print("Dijiste:", text)
+        #translator = Translator()
+        #translated = translator.translate(text, dest='es')  # el 'en' aquí es un código para Inglés
+        #print("🌍 Traducción al español:", translated.text)
+        #texto_es = translated.text.lower()
+        return text 
+    
+    except sr.UnknownValueError:             # - si Google no pudo entender el habla debido a ruido o silencio
+        print("No se pudo reconocer el habla.")
+        return ""
+    except sr.RequestError as e:             # - si no hay conexión a Internet o la API no está disponible
+        print(f"Error del servicio: {e}")
+        return ""
+
+points = 0
+while points < 10:
+
+    select = input("Selecciona el nivel de dificultad: ").strip().lower()
+
+    words_by_level = {
+        "facil": ["gato", "manzana", "leche", "arbol"],
+        "medio": ["banano", "escuela", "amigo", "ventana", "amarillo"],
+        "dificil": ["tecnologia", "universidad", "informacion", "pronunciacion", "imaginacion"]
+    }
+
+    palabra = random.choice(words_by_level[select])
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    ruta_imagen = os.path.join(BASE_DIR, "imagenes", palabra + ".jpg")
+
+    print("Ruta real:", ruta_imagen)  # para verificar
+    imagen = Image.open(ruta_imagen)
+    imagen.show()
+
+    respuesta = audio()
+
+    if palabra in respuesta:
+        print("Correcto :D")
+        points += 1
+        print("Points:", points)
+    else:
+        print("Incorrecto, intentalo de nuevo")
+
+print (points)
